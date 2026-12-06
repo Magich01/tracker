@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mora">
+<title>Mora</title>
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#14302c;--mute:#6b7f7b;--line:#d5dedc;--acc:#0f766e;--inc:#1f7a3d;--exp:#b4432f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b19;--card:#172724;--ink:#e6f0ee;--mute:#8aa19d;--line:#27403b;--acc:#2dd4bf;--inc:#4ade80;--exp:#f2876f;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;padding:16px;max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 12px}
+nav{display:flex;gap:8px;margin-bottom:14px}
+nav button{flex:1;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600}
+nav button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:8px}
+.row{display:flex;gap:8px}
+.btn{padding:11px 14px;border:0;border-radius:8px;background:var(--acc);color:var(--bg);font-weight:600}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.habit-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px}
+.habit-head b{font-size:17px}
+.streak{color:var(--mute);font-size:14px;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute);background:none;border:0;padding:0}
+.day i{display:block;width:100%;aspect-ratio:1;border-radius:8px;border:1.5px solid var(--line)}
+.day.done i{background:var(--acc);border-color:var(--acc)}
+.day.today{color:var(--ink);font-weight:700}
+.del{background:none;border:0;color:var(--mute);font-size:20px;padding:0 4px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum small{display:block;color:var(--mute);font-size:13px}
+.sum b{font-size:18px}
+.inc{color:var(--inc)}.exp{color:var(--exp)}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.month b{text-transform:capitalize}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);gap:8px}
+.tx small{color:var(--mute);display:block}
+.empty{color:var(--mute);text-align:center;padding:14px 0}
+.seg{display:flex;gap:8px;margin-bottom:8px}
+.seg button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg button.on.i{background:var(--inc);color:var(--bg);border-color:var(--inc)}
+.seg button.on.e{background:var(--exp);color:var(--bg);border-color:var(--exp)}
+footer{display:flex;gap:8px;margin-top:6px}
+footer .btn{flex:1}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Mora</h1>
+<nav>
+  <button id="t-h" class="on">Привычки</button>
+  <button id="t-f">Деньги</button>
+</nav>
+
+<section id="v-h">
+  <div class="card">
+    <div class="row">
+      <input id="hname" placeholder="Новая привычка, например: зарядка" maxlength="60">
+      <button class="btn" id="hadd" style="height:44px">Добавить</button>
+    </div>
+  </div>
+  <div id="hlist"></div>
+</section>
+
+<section id="v-f" hidden>
+  <div class="card">
+    <div class="month">
+      <button class="btn ghost" id="mprev" aria-label="Предыдущий месяц">‹</button>
+      <b id="mname"></b>
+      <button class="btn ghost" id="mnext" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="sum">
+      <div><small>Доходы</small><b class="inc" id="sinc">0</b></div>
+      <div><small>Расходы</small><b class="exp" id="sexp">0</b></div>
+      <div><small>Остаток</small><b id="sbal">0</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="seg">
+      <button id="ty-e" class="e on">Расход</button>
+      <button id="ty-i" class="i">Доход</button>
+    </div>
+    <input id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Сумма, ₾">
+    <input id="cat" list="cats" placeholder="Категория (еда, бензин, зарплата…)" maxlength="30">
+    <datalist id="cats"></datalist>
+    <input id="note" placeholder="Заметка (необязательно)" maxlength="80">
+    <input id="date" type="date">
+    <button class="btn" id="fadd" style="width:100%">Сохранить</button>
+  </div>
+  <div class="card" id="txs"></div>
+</section>
+
+<footer>
+  <button class="btn ghost" id="exp-btn">Сохранить копию</button>
+  <button class="btn ghost" id="imp-btn">Загрузить копию</button>
+  <input type="file" id="imp" accept="application/json,.json" hidden>
+</footer>
+
+<script>
+(function(){
+  var KEY="tracker-v1", mem=null;
+  var db={habits:[],tx:[]};
+  function load(){
+    try{var s=localStorage.getItem(KEY); if(s){db=JSON.parse(s);}}catch(e){db=mem||db}
+    if(!db.habits)db.habits=[]; if(!db.tx)db.tx=[];
+  }
+  function save(){
+    mem=db;
+    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  }
+  function $(id){return document.getElementById(id)}
+  function pad(n){return n<10?"0"+n:""+n}
+  function ds(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function money(n){return (Math.round(n*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₾"}
+
+  /* Вкладки */
+  function tab(h){
+    $("v-h").hidden=!h; $("v-f").hidden=h;
+    $("t-h").className=h?"on":""; $("t-f").className=h?"":"on";
+  }
+  $("t-h").onclick=function(){tab(true)};
+  $("t-f").onclick=function(){tab(false)};
+
+  /* Привычки */
+  var WD=["вс","пн","вт","ср","чт","пт","сб"];
+  function streak(h){
+    var d=new Date(), n=0;
+    if(!h.days[ds(d)]) d.setDate(d.getDate()-1);
+    while(h.days[ds(d)]){n++; d.setDate(d.getDate()-1)}
+    return n;
+  }
+  function renderHabits(){
+    var box=$("hlist");
+    if(!db.habits.length){box.innerHTML='<div class="empty">Добавь первую привычку выше.</div>';return}
+    var today=new Date(), html="";
+    db.habits.forEach(function(h){
+      var days="";
+      for(var i=6;i>=0;i--){
+        var d=new Date(today); d.setDate(d.getDate()-i);
+        var k=ds(d);
+        days+='<button class="day'+(h.days[k]?" done":"")+(i===0?" today":"")+'" data-h="'+h.id+'" data-d="'+k+'"><i></i>'+(i===0?"сегодня":WD[d.getDay()])+'</button>';
+      }
+      html+='<div class="card"><div class="habit-head"><b>'+esc(h.name)+'</b><span><span class="streak">серия: '+streak(h)+'</span> <button class="del" data-del="'+h.id+'" aria-label="Удалить">×</button></span></div><div class="days">'+days+'</div></div>';
+    });
+    box.innerHTML=html;
+  }
+  $("hlist").onclick=function(e){
+    var b=e.target.closest("button"); if(!b)return;
+    if(b.dataset.del){
+      if(confirm("Удалить привычку и всю её историю?")){
+        db.habits=db.habits.filter(function(h){return h.id!==b.dataset.del});
+        save();renderHabits();
+      }
+      return;
+    }
+    if(b.dataset.h){
+      var h=db.habits.filter(function(x){return x.id===b.dataset.h})[0];
+      if(h.days[b.dataset.d]) delete h.days[b.dataset.d]; else h.days[b.dataset.d]=1;
+      save();renderHabits();
+    }
+  };
+  function addHabit(){
+    var n=$("hname").value.trim(); if(!n)return;
+    db.habits.push({id:uid(),name:n,days:{}});
+    $("hname").value=""; save(); renderHabits();
+  }
+  $("hadd").onclick=addHabit;
+  $("hname").onkeydown=function(e){if(e.key==="Enter")addHabit()};
+
+  /* Деньги */
+  var cur=new Date(); cur.setDate(1);
+  var type="e";
+  function setType(t){
+    type=t; $("ty-e").className="e"+(t==="e"?" on":""); $("ty-i").className="i"+(t==="i"?" on":"");
+  }
+  $("ty-e").onclick=function(){setType("e")};
+  $("ty-i").onclick=function(){setType("i")};
+  $("mprev").onclick=function(){cur.setMonth(cur.getMonth()-1);renderFin()};
+  $("mnext").onclick=function(){cur.setMonth(cur.getMonth()+1);renderFin()};
+  function renderFin(){
+    var pre=cur.getFullYear()+"-"+pad(cur.getMonth()+1);
+    $("mname").textContent=cur.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    var list=db.tx.filter(function(t){return t.date.indexOf(pre)===0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+    var inc=0,exp=0;
+    list.forEach(function(t){if(t.type==="i")inc+=t.amount;else exp+=t.amount});
+    $("sinc").textContent=money(inc); $("sexp").textContent=money(exp);
+    var bal=inc-exp, sb=$("sbal"); sb.textContent=money(bal); sb.className=bal<0?"exp":"";
+    var cats={}; db.tx.forEach(function(t){if(t.cat)cats[t.cat]=1});
+    $("cats").innerHTML=Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">'}).join("");
+    if(!list.length){$("txs").innerHTML='<div class="empty">В этом месяце записей нет.</div>';return}
+    $("txs").innerHTML=list.map(function(t){
+      var p=t.date.split("-");
+      return '<div class="tx"><div>'+esc(t.cat||(t.type==="i"?"Доход":"Расход"))+'<small>'+p[2]+"."+p[1]+(t.note?" · "+esc(t.note):"")+'</small></div><div><b class="'+(t.type==="i"?"inc":"exp")+'">'+(t.type==="i"?"+":"−")+money(t.amount)+'</b> <button class="del" data-tx="'+t.id+'" aria-label="Удалить">×</button></div></div>';
+    }).join("");
+  }
+  $("txs").onclick=function(e){
+    var b=e.target.closest("button"); if(!b||!b.dataset.tx)return;
+    if(confirm("Удалить запись?")){
+      db.tx=db.tx.filter(function(t){return t.id!==b.dataset.tx});
+      save();renderFin();
+    }
+  };
+  $("fadd").onclick=function(){
+    var a=parseFloat($("amt").value);
+    if(!(a>0)){alert("Введите сумму больше нуля");return}
+    db.tx.push({id:uid(),type:type,amount:a,cat:$("cat").value.trim(),note:$("note").value.trim(),date:$("date").value||ds(new Date())});
+    $("amt").value="";$("note").value="";
+    save();renderFin();
+  };
+  $("date").value=ds(new Date());
+
+  /* Резервная копия */
+  $("exp-btn").onclick=function(){
+    var blob=new Blob([JSON.stringify(db)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="tracker-backup-"+ds(new Date())+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $("imp-btn").onclick=function(){$("imp").click()};
+  $("imp").onchange=function(){
+    var f=this.files[0]; if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        if(!d.habits||!d.tx)throw 0;
+        if(confirm("Заменить текущие данные данными из копии?")){db=d;save();renderHabits();renderFin()}
+      }catch(e){alert("Не удалось прочитать файл копии")}
+    };
+    r.readAsText(f); this.value="";
+  };
+
+  load(); renderHabits(); renderFin();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
