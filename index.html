@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mora">
 <title>Mora</title>
+<script>
+(function(){var a="blue";try{a=localStorage.getItem("mora-accent")||"blue"}catch(e){}document.documentElement.setAttribute("data-accent",a)})();
+</script>
 <style>
 :root{--bg:#eef2f1;--card:#fff;--ink:#14302c;--mute:#6b7f7b;--line:#d5dedc;--acc:#0f766e;--inc:#1f7a3d;--exp:#b4432f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b19;--card:#172724;--ink:#e6f0ee;--mute:#8aa19d;--line:#27403b;--acc:#2dd4bf;--inc:#4ade80;--exp:#f2876f;color-scheme:dark}}
@@ -51,10 +54,16 @@ input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:
 footer{display:flex;gap:8px;margin-top:6px}
 footer .btn{flex:1}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+:root[data-accent="blue"]{--bg:#e9eef8;--card:#fff;--ink:#0f1f3d;--mute:#62779a;--line:#cfd9ec;--acc:#1e3a8a}
+@media (prefers-color-scheme:dark){:root[data-accent="blue"]:not([data-theme="light"]){--bg:#0a1220;--card:#111d33;--ink:#e5ecf8;--mute:#8a9fc2;--line:#223458;--acc:#5b8def}}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+header h1{margin:4px 0}
+#theme{padding:8px 12px;font-size:14px}
 </style>
 </head>
 <body>
-<h1>Mora</h1>
+<header><h1>Mora</h1><button class="btn ghost" id="theme"></button></header>
 <nav>
   <button id="t-h" class="on">Привычки</button>
   <button id="t-f">Деньги</button>
@@ -241,6 +250,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   };
 
   load(); renderHabits(); renderFin();
+})();
+</script>
+<script>
+(function(){
+  var b=document.getElementById("theme"), root=document.documentElement;
+  function label(){b.textContent="Цвет: "+(root.getAttribute("data-accent")==="blue"?"синий":"бирюзовый")}
+  b.onclick=function(){
+    var n=root.getAttribute("data-accent")==="blue"?"teal":"blue";
+    root.setAttribute("data-accent",n);
+    try{localStorage.setItem("mora-accent",n)}catch(e){}
+    label();
+  };
+  label();
 })();
 </script>
 <script>
