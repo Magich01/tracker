@@ -11,7 +11,29 @@
 <meta name="apple-mobile-web-app-title" content="Mora">
 <title>Mora</title>
 <script>
-(function(){var a="blue";try{a=localStorage.getItem("mora-accent")||"blue"}catch(e){}document.documentElement.setAttribute("data-accent",a);try{if(localStorage.getItem("mora-pin"))document.documentElement.setAttribute("data-lock","1")}catch(e){}})();
+(function(){
+var S={lang:"ru",accent:"blue",br:100,snd:1};
+try{var j=localStorage.getItem("mora-set");if(j)Object.assign(S,JSON.parse(j));else{var a=localStorage.getItem("mora-accent");if(a)S.accent=a}
+if(localStorage.getItem("mora-pin"))document.documentElement.setAttribute("data-lock","1")}catch(e){}
+var R=document.documentElement;
+R.setAttribute("data-accent",S.accent);R.lang=S.lang;
+if(S.br!==100)R.style.filter="brightness("+S.br/100+")";
+window.MORA_S=S;window.LOC={ru:"ru-RU",en:"en-US",tr:"tr-TR"}[S.lang]||"ru-RU";
+window.moraTr=function(x){return x};
+})();
+</script>
+<script>
+(function(){
+var C=null;
+function ctx(){if(!C){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;C=new A()}if(C.state==="suspended")C.resume();return C}
+function tone(f,d,t0,v,ty){var c=ctx();if(!c)return;var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.02)}
+var P={tick:[[900,.05,0,.04]],ok:[[660,.09,0,.1],[880,.14,.09,.1]],done:[[523,.1,0,.1],[784,.18,.1,.1]],del:[[330,.12,0,.09],[220,.16,.1,.09]],streak:[[523,.12,0,.1],[659,.12,.12,.1],[784,.12,.24,.1],[1047,.28,.36,.1]],err:[[200,.18,0,.08,"square"]]};
+window.moraSnd=function(k){try{if(!window.MORA_S||!MORA_S.snd)return;(P[k]||[]).forEach(function(n){tone(n[0],n[1],n[2],n[3],n[4])})}catch(e){}};
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button,summary,.hcard");if(!b)return;
+  moraSnd(/^(fadd|frep|hadd|dadd|gnew|note-todo|todo-btn)$/.test(b.id||"")?"ok":"tick");
+},true);
+})();
 </script>
 <style>
 :root{--bg:#eef2f1;--card:#fff;--ink:#14302c;--mute:#6b7f7b;--line:#d5dedc;--acc:#0f766e;--inc:#1f7a3d;--exp:#b4432f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -113,19 +135,98 @@ html[data-lock="1"] #lock{display:flex}
 .pad button:active{background:var(--acc);color:var(--bg)}
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 #lock.shake{animation:shake .3s}
+/* нижнее меню */
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:30}
+nav button{flex:1;border:0;background:none;border-radius:10px;padding:6px 2px;font-size:11px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{background:none;border:0;color:var(--acc)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40}
+/* главная */
+.hello{color:var(--mute);margin:0 2px 10px;font-size:15px}
+.hcard{cursor:pointer}
+.hc-t{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-bottom:8px}
+.hc-big{font-size:26px;font-weight:700}
+.hc-sub{font-size:14px;color:var(--mute);margin-top:4px}
+.hcard .gbar{margin:8px 0 4px}
+/* привычки: огонёк, цитаты, календарь */
+.hero{display:flex;align-items:center;gap:14px}
+.flame{width:56px;height:56px;flex:none}
+.flame svg{width:100%;height:100%}
+.flame.off{filter:grayscale(1);opacity:.4}
+@keyframes pulse{50%{transform:scale(1.14)}}
+.flame.pulse{animation:pulse .8s ease-in-out}
+.hero-n{font-size:22px;font-weight:700}
+.hero-s{color:var(--mute);font-size:14px}
+.quote{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-style:italic}
+.streak svg{width:16px;height:16px;vertical-align:-3px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px}
+.cw{text-align:center;font-size:12px;color:var(--mute)}
+.cd{aspect-ratio:1;border:1.5px solid transparent;border-radius:9px;background:var(--bg);font-size:14px;padding:0;color:var(--ink)}
+.cd.l1,.clg i.l1{background:var(--line)}
+.cd.l2,.clg i.l2{background:var(--mute);color:var(--bg)}
+.cd.l3,.clg i.l3{background:var(--acc);color:var(--bg)}
+@supports (background:color-mix(in srgb,red,blue)){.cd.l1,.clg i.l1{background:color-mix(in srgb,var(--acc) 25%,var(--bg))}.cd.l2,.clg i.l2{background:color-mix(in srgb,var(--acc) 55%,var(--bg))}}
+.cd.today{border-color:var(--acc)}
+.cd.sel{outline:2px solid var(--ink);outline-offset:1px}
+.clg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:10px}
+.clg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px;background:var(--bg);border:1px solid var(--line)}
+.crow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);gap:8px}
+.chk{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
+.chk.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical;margin-bottom:8px}
+.gear{padding:8px 10px}.gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;display:block}
+.gear.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.seg.lang button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.sw{display:flex;gap:12px;flex-wrap:wrap}
+.sw button{width:42px;height:42px;border-radius:50%;border:3px solid transparent;padding:0}
+.sw button.on{border-color:var(--ink)}
+input[type=range]{padding:0;height:32px;accent-color:var(--acc);background:none;border:0}
+#s-snd.on{border-color:var(--acc);color:var(--acc)}
+.todo{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.todo .tc{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--line);background:var(--bg);flex:none;padding:0;color:var(--bg);font-size:15px;line-height:1}
+.todo.done .tc{background:var(--acc);border-color:var(--acc)}
+.todo span{flex:1;overflow-wrap:anywhere}.todo.done span{text-decoration:line-through;color:var(--mute)}
+:root[data-accent="pink"]{--bg:#fbeef3;--card:#fff;--ink:#3a1424;--mute:#8f6377;--line:#efd3df;--acc:#c2185b}
+:root[data-accent="green"]{--bg:#eaf3ec;--card:#fff;--ink:#12301c;--mute:#5f7f69;--line:#cfe2d4;--acc:#1b7a3d}
+:root[data-accent="red"]{--bg:#f8eceb;--card:#fff;--ink:#35120f;--mute:#8d6360;--line:#ebcfcc;--acc:#b3261e}
+@media (prefers-color-scheme:dark){
+:root[data-accent="pink"]:not([data-theme="light"]){--bg:#1a0f15;--card:#26151e;--ink:#f7e6ee;--mute:#b890a3;--line:#43242f;--acc:#f06292}
+:root[data-accent="green"]:not([data-theme="light"]){--bg:#0c1710;--card:#13241a;--ink:#e3f2e8;--mute:#8bab95;--line:#244030;--acc:#5bc47e}
+:root[data-accent="red"]:not([data-theme="light"]){--bg:#190e0d;--card:#251513;--ink:#f6e5e3;--mute:#b99390;--line:#44251f;--acc:#ef6b5f}}
 </style>
 </head>
 <body>
-<header><h1>Mora</h1><button class="btn ghost" id="theme"></button></header>
+<header><h1>Mora</h1><button class="btn ghost gear" id="t-s" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></header>
 <div id="bk" class="warn" hidden></div>
 <nav>
-  <button id="t-h" class="on">Привычки</button>
-  <button id="t-f">Деньги</button>
-  <button id="t-d">Долги</button>
-  <button id="t-g">Копилка</button>
+  <button id="t-m" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button id="t-f"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Деньги</button>
+  <button id="t-d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Долги</button>
+  <button id="t-g"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Копилка</button>
+  <button id="t-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C13 5 17 7.5 17 12.5A5 5 0 0 1 7 12.5C7 10.3 8 8.8 9.2 7.5C9.5 9 10.2 9.8 11 10C10.6 7 11 4.5 12 2Z"/></svg>Привычки</button>
 </nav>
 
-<section id="v-h">
+<section id="v-m">
+  <div class="hello" id="hd"></div>
+  <div class="card hcard" data-go="f" id="hm-f"></div>
+  <div class="card hcard" data-go="d" id="hm-d"></div>
+  <div class="card hcard" data-go="g" id="hm-g"></div>
+  <div class="card hcard" data-go="h" id="hm-h"></div>
+</section>
+
+<section id="v-h" hidden>
+  <div class="card" id="hhero"></div>
+  <div class="card" id="hcal">
+    <div class="month">
+      <button class="btn ghost" data-cm="-1" aria-label="Предыдущий месяц">‹</button>
+      <b id="cname" style="text-transform:capitalize"></b>
+      <button class="btn ghost" data-cm="1" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="cgrid" id="cgrid"></div>
+    <div class="clg"><span><i></i>нет</span><span><i class="l1"></i>часть</span><span><i class="l2"></i>больше половины</span><span><i class="l3"></i>все</span></div>
+    <div id="cdet"></div>
+  </div>
   <div class="card">
     <div class="row">
       <input id="hname" placeholder="Новая привычка, например: зарядка" maxlength="60">
@@ -133,6 +234,14 @@ html[data-lock="1"] #lock{display:flex}
     </div>
   </div>
   <div id="hlist"></div>
+  <div class="card" id="notes">
+    <div class="hc-t"><span>Быстрые заметки</span></div>
+    <textarea id="note-t" rows="3" placeholder="Напиши мысль или список: каждая строка станет пунктом"></textarea>
+    <div class="row"><button class="btn" id="note-todo">В список дел</button><button class="btn ghost" id="note-clear">Очистить</button></div>
+    <div class="hc-t" style="margin:14px 0 0"><span>Список дел</span></div>
+    <div id="todos"></div>
+    <div class="row" style="margin-top:8px"><input id="todo-add" placeholder="Новый пункт" maxlength="100" style="margin:0"><button class="btn" id="todo-btn" style="flex:none;padding:0 18px">+</button></div>
+  </div>
 </section>
 
 <section id="v-f" hidden>
@@ -187,6 +296,7 @@ html[data-lock="1"] #lock{display:flex}
     <input id="dwho" placeholder="Кто (имя)" maxlength="40">
     <input id="damt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Сумма, ₾">
     <input id="dnote" placeholder="Заметка (необязательно)" maxlength="80">
+    <div class="hint">Когда отметишь «вернул» или «вернули», сумма сама попадёт в «Деньги»: расход или доход в категории «Долги».</div>
     <button class="btn" id="dadd" style="width:100%">Добавить долг</button>
   </div>
   <div class="card" id="dopen"></div>
@@ -207,14 +317,33 @@ html[data-lock="1"] #lock{display:flex}
 
 <div id="lock"><b style="font-size:26px">Mora</b><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><span></span><button data-k="0">0</button><button data-k="x" aria-label="Стереть">⌫</button></div></div>
 
-<div class="toast" id="toast" hidden><span id="tmsg"></span><button class="lnk" id="tundo">Отменить</button></div>
-
-<footer>
+<section id="v-s" hidden>
+  <div class="card"><div class="hc-t"><span>Язык</span></div>
+    <div class="seg lang" id="s-lang"><button data-lang="ru">Русский</button><button data-lang="en">English</button><button data-lang="tr">Türkçe</button></div></div>
+  <div class="card"><div class="hc-t"><span>Цвет темы</span></div>
+    <div class="sw" id="s-acc">
+      <button data-acc="blue" style="background:#1e3a8a" aria-label="Синий"></button>
+      <button data-acc="teal" style="background:#0f766e" aria-label="Бирюзовый"></button>
+      <button data-acc="pink" style="background:#c2185b" aria-label="Розовый"></button>
+      <button data-acc="green" style="background:#1b7a3d" aria-label="Зелёный"></button>
+      <button data-acc="red" style="background:#b3261e" aria-label="Красный"></button>
+    </div></div>
+  <div class="card"><div class="hc-t"><span>Яркость</span><span id="s-brv"></span></div>
+    <input type="range" id="s-br" min="50" max="120" step="5" style="margin:0"></div>
+  <div class="card"><button class="btn ghost" id="s-snd" style="width:100%"></button></div>
+  <div class="card"><div class="hc-t"><span>Данные и защита</span></div>
+  <footer>
   <button class="btn ghost" id="pin-btn">Код-замок</button>
   <button class="btn ghost" id="exp-btn">Сохранить копию</button>
   <button class="btn ghost" id="imp-btn">Загрузить копию</button>
   <input type="file" id="imp" accept="application/json,.json" hidden>
 </footer>
+  </div>
+</section>
+
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button class="lnk" id="tundo">Отменить</button></div>
+
+
 
 <script>
 (function(){
@@ -224,24 +353,24 @@ var pad=function(n){return n<10?"0"+n:""+n};
 var ds=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-var money=function(n){return (Math.round(n*100)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₾"};
+var money=function(n){return (Math.round(n*100)/100).toLocaleString(LOC,{maximumFractionDigits:2})+" ₾"};
 var cap=function(s){s=s.trim();return s.charAt(0).toUpperCase()+s.slice(1)};
-function norm(){["habits","tx","debts","rec","goals"].forEach(function(k){if(!db[k])db[k]=[]});if(!db.limits)db.limits={};if(!db.meta)db.meta={}}
+function norm(){["habits","tx","debts","rec","goals","todos"].forEach(function(k){if(!db[k])db[k]=[]});if(!db.limits)db.limits={};if(!db.meta)db.meta={};if(typeof db.notes!=="string")db.notes=""}
 function load(){try{var s=localStorage.getItem(KEY);if(s)db=JSON.parse(s)}catch(e){if(mem)db=mem}norm()}
 function save(){mem=db;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}banner()}
 function find(a,id){return a.filter(function(x){return x.id===id})[0]}
 
 /* Напоминание о копии */
 function banner(){
-  var b=$("bk"),has=db.habits.length||db.tx.length||db.debts.length||db.goals.length,l=db.meta.backup;
+  var b=$("bk"),has=db.habits.length||db.tx.length||db.debts.length||db.goals.length||db.todos.length||db.notes,l=db.meta.backup;
   var days=l?Math.floor((Date.now()-l)/864e5):0;
-  if(has&&(!l||days>=7)){b.hidden=false;b.textContent=l?"Последняя копия была "+days+" дн. назад. Нажми «Сохранить копию» внизу.":"Копию данных ещё не делали. Нажми «Сохранить копию» внизу."}
+  if(has&&(!l||days>=7)){b.hidden=false;b.textContent=l?"Последняя копия была "+days+" дн. назад. Нажми «Сохранить копию» в настройках.":"Копию данных ещё не делали. Нажми «Сохранить копию» в настройках."}
   else b.hidden=true;
 }
 
 /* Вкладки */
-function tab(n){["h","f","d","g"].forEach(function(k){$("v-"+k).hidden=k!==n;$("t-"+k).className=k===n?"on":""})}
-$("t-h").onclick=function(){tab("h")};$("t-f").onclick=function(){tab("f")};$("t-d").onclick=function(){tab("d")};$("t-g").onclick=function(){tab("g")};
+function tab(n){["m","f","d","g","h","s"].forEach(function(k){$("v-"+k).hidden=k!==n;$("t-"+k).classList.toggle("on",k===n)});if(n==="m")renderHome();if(n==="h"){newQuote(allStreak());renderHero()}if(n==="s")renderSettings()}
+$("t-m").onclick=function(){tab("m")};$("t-s").onclick=function(){tab($("v-s").hidden?"s":"m")};$("t-h").onclick=function(){tab("h")};$("t-f").onclick=function(){tab("f")};$("t-d").onclick=function(){tab("d")};$("t-g").onclick=function(){tab("g")};
 
 /* Привычки */
 var WD=["вс","пн","вт","ср","чт","пт","сб"];
@@ -252,7 +381,7 @@ function stats(h){
   for(var k in h.days){if(k.slice(0,7)===t.slice(0,7))mo++;if(k>=ws&&k<=t)wk++}
   return{wk:wk,mo:mo};
 }
-function renderHabits(){
+function renderHabitCards(){
   var box=$("hlist");
   if(!db.habits.length){box.innerHTML='<div class="empty">Добавь первую привычку выше.</div>';return}
   var today=new Date(),html="";
@@ -263,7 +392,7 @@ function renderHabits(){
       days+='<button class="day'+(h.days[k]?" done":"")+(i===0?" today":"")+'" data-h="'+h.id+'" data-d="'+k+'"><i></i>'+(i===0?"сегодня":WD[d.getDay()])+'</button>';
     }
     var st=stats(h),g=h.goal||0;
-    html+='<div class="card"><div class="habit-head"><b>'+esc(h.name)+'</b><span><span class="streak">серия: '+streak(h)+'</span> <button class="del" data-del="'+h.id+'" aria-label="Удалить">×</button></span></div><div class="days">'+days+'</div><div class="hstat">Неделя: '+st.wk+(g?" из "+g+(st.wk>=g?" ✓":""):"")+" · за месяц: "+st.mo+' дн. <button class="lnk" data-goal="'+h.id+'">'+(g?"изменить цель":"задать цель")+'</button></div></div>';
+    html+='<div class="card"><div class="habit-head"><b>'+esc(h.name)+'</b><span><span class="streak">'+(streak(h)>0?flame()+" "+streak(h)+" "+dn(streak(h)):"без серии")+'</span> <button class="del" data-del="'+h.id+'" aria-label="Удалить">×</button></span></div><div class="days">'+days+'</div><div class="hstat">Неделя: '+st.wk+(g?" из "+g+(st.wk>=g?" ✓":""):"")+" · за месяц: "+st.mo+' дн. <button class="lnk" data-goal="'+h.id+'">'+(g?"изменить цель":"задать цель")+'</button></div></div>';
   });
   box.innerHTML=html;
 }
@@ -271,7 +400,7 @@ $("hlist").onclick=function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.del){if(confirm("Удалить привычку и всю её историю?")){db.habits=db.habits.filter(function(h){return h.id!==b.dataset.del});save();renderHabits()}return}
   if(b.dataset.goal){var h=find(db.habits,b.dataset.goal),g=prompt("Сколько раз в неделю? (1–7, 0 — убрать цель)",h.goal||"");if(g===null)return;h.goal=Math.max(0,Math.min(7,parseInt(g)||0));save();renderHabits();return}
-  if(b.dataset.h){var x=find(db.habits,b.dataset.h);if(x.days[b.dataset.d])delete x.days[b.dataset.d];else x.days[b.dataset.d]=1;save();renderHabits();var nb=$("hlist").querySelector('[data-h="'+x.id+'"][data-d="'+b.dataset.d+'"]');if(nb&&x.days[b.dataset.d])nb.classList.add("pop")}
+  if(b.dataset.h){toggleHabit(b.dataset.h,b.dataset.d)}
 };
 function addHabit(){var n=$("hname").value.trim();if(!n)return;db.habits.push({id:uid(),name:n,days:{},goal:0});$("hname").value="";save();renderHabits()}
 $("hadd").onclick=addHabit;$("hname").onkeydown=function(e){if(e.key==="Enter")addHabit()};
@@ -323,7 +452,7 @@ function donut(sums,keys,total){
 }
 function renderFin(){
   var pre=cur.getFullYear()+"-"+pad(cur.getMonth()+1);
-  $("mname").textContent=cur.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+  $("mname").textContent=cur.toLocaleDateString(LOC,{month:"long",year:"numeric"});
   var list=db.tx.filter(function(t){return t.date.indexOf(pre)===0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
   var inc=0,exp=0,sums={};
   list.forEach(function(t){if(t.type==="i")inc+=t.amount;else{exp+=t.amount;var c=t.cat||"Без категории";sums[c]=(sums[c]||0)+t.amount}});
@@ -332,7 +461,7 @@ function renderFin(){
   var pd=new Date(cur);pd.setMonth(pd.getMonth()-1);
   var pp=pd.getFullYear()+"-"+pad(pd.getMonth()+1),pe=0,cm=$("cmp");
   db.tx.forEach(function(t){if(t.type==="e"&&t.date.indexOf(pp)===0)pe+=t.amount});
-  if(pe>0){var df=(exp-pe)/pe*100;cm.className="cmp "+(df>0?"exp":"inc");cm.textContent="К прошлому месяцу ("+pd.toLocaleDateString("ru-RU",{month:"long"})+"): расходы "+(Math.abs(df)<1?"почти такие же":(df>0?"+":"−")+Math.round(Math.abs(df))+"%")}
+  if(pe>0){var df=(exp-pe)/pe*100;cm.className="cmp "+(df>0?"exp":"inc");cm.textContent="К прошлому месяцу ("+pd.toLocaleDateString(LOC,{month:"long"})+"): расходы "+(Math.abs(df)<1?"почти такие же":(df>0?"+":"−")+Math.round(Math.abs(df))+"%")}
   else{cm.className="cmp";cm.textContent=""}
   var qv=($("q").value||"").trim().toLowerCase();
   var shown=qv?db.tx.filter(function(t){return((t.cat||"")+" "+(t.note||"")).toLowerCase().indexOf(qv)>=0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}):list;
@@ -426,7 +555,7 @@ $("dadd").onclick=function(){
 };
 $("v-d").onclick=function(e){
   var b=e.target.closest("button");if(!b)return;
-  if(b.dataset.ok){find(db.debts,b.dataset.ok).done=true;save();renderDebts()}
+  if(b.dataset.ok){var dd=find(db.debts,b.dataset.ok);if(dd){closeDebt(dd);save();renderAll();toast(dd.dir==="owe"?"Расход добавлен в «Деньги»":"Доход добавлен в «Деньги»",function(){reopenDebt(dd);save();renderAll()})}}
   else if(b.dataset.dd&&confirm("Удалить долг?")){db.debts=db.debts.filter(function(d){return d.id!==b.dataset.dd});save();renderDebts()}
 };
 
@@ -482,7 +611,7 @@ $("csv").onclick=function(){
   var rows=db.tx.filter(function(t){return t.date.indexOf(pre)===0}).sort(function(a,b){return a.date<b.date?-1:1});
   if(!rows.length){alert("В этом месяце записей нет");return}
   function q(v){return '"'+String(v).replace(/"/g,'""')+'"'}
-  var out=["Дата;Тип;Категория;Сумма;Заметка"].concat(rows.map(function(t){return [t.date,t.type==="i"?"Доход":"Расход",t.cat,String(t.amount).replace(".",","),t.note].map(q).join(";")}));
+  var out=[moraTr("Дата;Тип;Категория;Сумма;Заметка")].concat(rows.map(function(t){return [t.date,moraTr(t.type==="i"?"Доход":"Расход"),t.cat,String(t.amount).replace(".",","),t.note].map(q).join(";")}));
   var blob=new Blob(["\ufeff"+out.join("\r\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="mora-"+pre+".csv";document.body.appendChild(a);a.click();a.remove();
 };
@@ -519,40 +648,162 @@ $("imp").onchange=function(){
 
 /* Тост «Отменить» и удаление свайпом */
 var tt=null,undo=null;
-function toast(msg,fn){$("tmsg").textContent=msg;undo=fn;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(function(){$("toast").hidden=true;undo=null},5000)}
+function toast(msg,fn,snd){moraSnd(snd||"ok");$("tmsg").textContent=msg;undo=fn;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(function(){$("toast").hidden=true;undo=null},5000)}
 $("tundo").onclick=function(){if(undo)undo();undo=null;$("toast").hidden=true};
 window.moraDel=function(kind,id){
   var arr=kind==="tx"?db.tx:kind==="rec"?db.rec:db.debts,i=-1;
   arr.forEach(function(x,j){if(x.id===id)i=j});
   if(i<0){renderAll();return}
   var item=arr.splice(i,1)[0];save();renderAll();
-  toast("Удалено",function(){arr.splice(Math.min(i,arr.length),0,item);save();renderAll()});
+  toast("Удалено",function(){arr.splice(Math.min(i,arr.length),0,item);save();renderAll()},"del");
 };
 window.moraOk=function(id){
   var d=find(db.debts,id);if(!d){renderAll();return}
-  d.done=true;save();renderAll();
-  toast("Долг закрыт",function(){d.done=false;save();renderAll()});
+  closeDebt(d);save();renderAll();
+  toast(d.dir==="owe"?"Долг закрыт, расход добавлен":"Долг закрыт, доход добавлен",function(){reopenDebt(d);save();renderAll()});
 };
-function renderAll(){renderHabits();renderFin();renderDebts();renderGoals();fillRates();banner()}
+/* Долги → бюджет */
+function closeDebt(d){
+  var t={id:uid(),type:d.dir==="owe"?"e":"i",amount:d.amount,cat:"Долги",note:(d.dir==="owe"?"Вернул: ":"Вернули: ")+d.who,date:ds(new Date())};
+  db.tx.push(t);d.done=true;d.txId=t.id;
+}
+function reopenDebt(d){
+  db.tx=db.tx.filter(function(x){return x.id!==d.txId});
+  d.done=false;delete d.txId;
+}
+
+/* Привычки: огонёк, цитаты, календарь */
+function dn(n){var m=n%100,k=n%10;return m>10&&m<15?"дней":k===1?"день":k>1&&k<5?"дня":"дней"}
+function flame(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C13 5 17 7.5 17 12.5A5 5 0 0 1 7 12.5C7 10.3 8 8.8 9.2 7.5C9.5 9 10.2 9.8 11 10C10.6 7 11 4.5 12 2Z" fill="#e8a64a"/><path d="M12 21A2.8 2.8 0 0 1 9.2 18.2C9.2 16.5 10.7 15.5 12 14C13.3 15.5 14.8 16.5 14.8 18.2A2.8 2.8 0 0 1 12 21Z" fill="#f7dc9c"/></svg>'}
+var QB=["Маленький шаг сегодня лучше большого плана на завтра.","Начни с самого простого, остальное подтянется.","Не нужно идеально. Нужно просто сегодня.","Один отмеченный день уже начало серии.","Привычка строится из самых обычных дней.","Сделай сегодня так, чтобы завтра было проще.","Пять минут лучше, чем ничего.","Ты не начинаешь с нуля, у тебя уже есть опыт."];
+var QS=["Серия растёт тихо, день за днём.","Ты уже доказал себе, что можешь. Продолжай.","Постоянство сильнее настроения.","Каждый день в серии — голос за того, кем ты становишься.","Не ускоряйся. Просто не останавливайся.","Ровный шаг уводит дальше рывков.","Спокойно и регулярно. Именно так это и работает.","Сегодняшний день тоже засчитан? Значит, ты молодец."];
+var qCur="";
+function newQuote(n){var L=n>=2?QS:QB,q;do{q=L[Math.floor(Math.random()*L.length)]}while(q===qCur&&L.length>1);qCur=q;return q}
+function quote(n){return qCur||newQuote(n)}
+function dayDone(k){return db.habits.some(function(h){return h.days[k]})}
+function allStreak(){var d=new Date(),n=0;if(!dayDone(ds(d)))d.setDate(d.getDate()-1);while(dayDone(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderHero(){
+  var n=allStreak(),today=ds(new Date()),c=0,t=db.habits.length;
+  db.habits.forEach(function(h){if(h.days[today])c++});
+  $("hhero").innerHTML='<div class="hero"><div class="flame'+(n>0?"":" off")+'">'+flame()+'</div><div><div class="hero-n">'+(n>0?n+" "+dn(n)+" подряд":"Серия ещё не началась")+'</div><div class="hero-s">'+(t?"Сегодня: "+c+" из "+t:"Добавь первую привычку ниже")+'</div></div></div><div class="quote">«'+quote(n)+'»</div>';
+}
+var calM=new Date();calM.setDate(1);
+var selDay=ds(new Date());
+function renderCal(){
+  var y=calM.getFullYear(),m=calM.getMonth(),lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),n=db.habits.length,today=ds(new Date()),h="";
+  ["пн","вт","ср","чт","пт","сб","вс"].forEach(function(w){h+='<div class="cw">'+w+'</div>'});
+  for(var i=0;i<lead;i++)h+="<div></div>";
+  for(var d=1;d<=dim;d++){
+    var k=y+"-"+pad(m+1)+"-"+pad(d),c=0;
+    db.habits.forEach(function(x){if(x.days[k])c++});
+    var lvl=(!n||!c)?0:c>=n?3:c*2>n?2:1;
+    h+='<button class="cd l'+lvl+(k===today?" today":"")+(k===selDay?" sel":"")+'" data-cd="'+k+'">'+d+'</button>';
+  }
+  $("cgrid").innerHTML=h;
+  $("cname").textContent=calM.toLocaleDateString(LOC,{month:"long",year:"numeric"});
+  var title=new Date(selDay+"T00:00:00").toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),det="";
+  if(!n)det='<div class="hint">Добавь привычку, и здесь появятся отметки.</div>';
+  else{
+    det='<b>'+esc(title)+'</b>';
+    if(selDay>today)det+='<div class="hint">Этот день ещё не наступил.</div>';
+    else db.habits.forEach(function(x){var on=x.days[selDay];det+='<div class="crow"><span>'+esc(x.name)+'</span><button class="chk'+(on?" on":"")+'" data-ch="'+x.id+'">'+(on?"✓ сделано":"отметить")+'</button></div>'});
+  }
+  $("cdet").innerHTML=det;
+}
+$("hcal").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.cd){selDay=b.dataset.cd;renderCal()}
+  else if(b.dataset.cm){calM.setMonth(calM.getMonth()+(+b.dataset.cm));renderCal()}
+  else if(b.dataset.ch){toggleHabit(b.dataset.ch,selDay)}
+};
+function renderHabits(){renderHabitCards();renderHero();renderCal()}
+function toggleHabit(id,k){
+  var x=find(db.habits,id),today=ds(new Date());
+  if(!x||k>today)return;
+  var first=k===today&&!dayDone(today);
+  if(x.days[k])delete x.days[k];else x.days[k]=1;
+  if(first&&x.days[k])newQuote(allStreak());
+  if(x.days[k])moraSnd("done");
+  save();renderHabits();
+  var nb=$("hlist").querySelector('[data-h="'+x.id+'"][data-d="'+k+'"]');
+  if(nb&&x.days[k])nb.classList.add("pop");
+  if(first&&x.days[k]){
+    var n=allStreak(),fl=$("hhero").querySelector(".flame");
+    if(fl)fl.classList.add("pulse");
+    if(n>=2)toast("Серия: "+n+" "+dn(n)+" подряд. «"+quote(n)+"»",function(){delete x.days[k];save();renderHabits()},"streak");
+  }
+}
+
+/* Главная */
+function hcard(t,body){return '<div class="hc-t"><span>'+t+'</span><span>›</span></div>'+body}
+function renderHome(){
+  var now=new Date(),pre=ds(now).slice(0,7),inc=0,exp=0,o=0,m=0,S=0,T=0,td=ds(now),c=0;
+  $("hd").textContent=cap(now.toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}));
+  db.tx.forEach(function(t){if(t.date.indexOf(pre)===0){if(t.type==="i")inc+=t.amount;else exp+=t.amount}});
+  var bal=inc-exp;
+  $("hm-f").innerHTML=hcard("Деньги · "+now.toLocaleDateString(LOC,{month:"long"}),'<div class="hc-big'+(bal<0?" exp":"")+'">'+money(bal)+'</div><div class="hc-sub"><span class="inc">+'+money(inc)+'</span> · <span class="exp">−'+money(exp)+'</span></div>');
+  var open=0;
+  db.debts.forEach(function(d){if(!d.done){open++;if(d.dir==="owe")o+=d.amount;else m+=d.amount}});
+  $("hm-d").innerHTML=hcard("Долги"+(open?" · открытых: "+open:""),'<div class="sum two"><div><small>Я должен</small><b class="exp">'+money(o)+'</b></div><div><small>Мне должны</small><b class="inc">'+money(m)+'</b></div></div>');
+  db.goals.forEach(function(g){T+=g.target;S+=Math.min(g.saved,g.target)});
+  var gp=T?Math.floor(S/T*100):0;
+  $("hm-g").innerHTML=hcard("Копилка"+(db.goals.length?" · целей: "+db.goals.length:""),db.goals.length?'<div class="hc-big">'+money(S)+'</div><div class="gbar'+(gp>=100?" full":"")+'"><i style="width:'+gp+'%"></i></div><div class="hc-sub">из '+money(T)+' · '+gp+'%</div>':'<div class="hc-sub">Целей пока нет. Нажми, чтобы создать.</div>');
+  db.habits.forEach(function(h){if(h.days[td])c++});
+  var n=allStreak();
+  $("hm-h").innerHTML=hcard("Привычки",db.habits.length?'<div class="hero"><div class="flame'+(n>0?"":" off")+'" style="width:40px;height:40px">'+flame()+'</div><div><div class="hc-big" style="font-size:20px">'+(n>0?n+" "+dn(n)+" подряд":"Серия не начата")+'</div><div class="hc-sub" style="margin:0">Сегодня: '+c+" из "+db.habits.length+'</div></div></div>':'<div class="hc-sub">Привычек пока нет. Нажми, чтобы добавить.</div>');
+}
+$("v-m").onclick=function(e){var c=e.target.closest(".hcard");if(c)$("t-"+c.dataset.go).click()};
+
+/* Настройки */
+var ST=window.MORA_S||{lang:"ru",accent:"blue",br:100,snd:1};
+function saveS(){try{localStorage.setItem("mora-set",JSON.stringify(ST))}catch(e){}}
+function renderSettings(){
+  [].forEach.call($("s-lang").children,function(b){b.classList.toggle("on",b.dataset.lang===ST.lang)});
+  [].forEach.call($("s-acc").children,function(b){b.classList.toggle("on",b.dataset.acc===ST.accent)});
+  $("s-br").value=ST.br;$("s-brv").textContent=ST.br+"%";
+  $("s-snd").textContent=ST.snd?"Звуки включены":"Звуки выключены";$("s-snd").classList.toggle("on",!!ST.snd);
+}
+$("s-lang").onclick=function(e){var b=e.target.closest("button");if(!b)return;ST.lang=b.dataset.lang;saveS();location.reload()};
+$("s-acc").onclick=function(e){var b=e.target.closest("button");if(!b)return;ST.accent=b.dataset.acc;document.documentElement.setAttribute("data-accent",ST.accent);saveS();renderSettings()};
+$("s-br").oninput=function(){ST.br=+this.value;document.documentElement.style.filter=ST.br===100?"":"brightness("+ST.br/100+")";$("s-brv").textContent=ST.br+"%";saveS()};
+$("s-snd").onclick=function(){ST.snd=ST.snd?0:1;saveS();renderSettings();if(ST.snd)moraSnd("ok")};
+
+/* Заметки и список дел */
+function renderNotes(){
+  if(document.activeElement!==$("note-t"))$("note-t").value=db.notes||"";
+  var h="";
+  db.todos.forEach(function(t){h+='<div class="todo'+(t.done?" done":"")+'"><button class="tc" data-tg="'+t.id+'" aria-label="Отметить">'+(t.done?"✓":"")+'</button><span>'+esc(t.text)+'</span><button class="del" data-td="'+t.id+'" aria-label="Удалить">×</button></div>'});
+  if(db.todos.some(function(t){return t.done}))h+='<button class="lnk" data-tc="1" style="margin-top:8px">Убрать выполненные</button>';
+  $("todos").innerHTML=h||'<div class="hint">Пока нет пунктов.</div>';
+}
+$("note-t").oninput=function(){db.notes=this.value;save()};
+$("note-todo").onclick=function(){
+  var lines=($("note-t").value||"").split("\n").map(function(l){return l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim()}).filter(Boolean);
+  if(!lines.length){alert("В заметке пока нет текста");return}
+  var old=db.notes,at=db.todos.length;
+  lines.forEach(function(l){db.todos.push({id:uid(),text:l,done:false})});
+  db.notes="";save();renderNotes();
+  toast("Пунктов добавлено: "+lines.length,function(){db.todos.splice(at,lines.length);db.notes=old;save();renderNotes()});
+};
+$("note-clear").onclick=function(){if(!db.notes)return;var old=db.notes;db.notes="";save();renderNotes();toast("Заметка очищена",function(){db.notes=old;save();renderNotes()},"del")};
+function addOne(){var v=$("todo-add").value.trim();if(!v)return;db.todos.push({id:uid(),text:v,done:false});$("todo-add").value="";save();renderNotes()}
+$("todo-btn").onclick=addOne;
+$("todo-add").onkeydown=function(e){if(e.key==="Enter")addOne()};
+$("todos").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.tg){var t=find(db.todos,b.dataset.tg);if(!t)return;t.done=!t.done;save();renderNotes();if(t.done)moraSnd("done")}
+  else if(b.dataset.td){db.todos=db.todos.filter(function(x){return x.id!==b.dataset.td});save();renderNotes()}
+  else if(b.dataset.tc){db.todos=db.todos.filter(function(x){return !x.done});save();renderNotes()}
+};
+
+function renderAll(){renderHabits();renderFin();renderDebts();renderGoals();fillRates();renderHome();renderNotes();banner()}
 load();applyRec();setType("e");setDir("owe");$("date").value=ds(new Date());renderAll();
 })();
 </script>
+
 <script>
 (function(){
-  var b=document.getElementById("theme"), root=document.documentElement;
-  function label(){b.textContent="Цвет: "+(root.getAttribute("data-accent")==="blue"?"синий":"бирюзовый")}
-  b.onclick=function(){
-    var n=root.getAttribute("data-accent")==="blue"?"teal":"blue";
-    root.setAttribute("data-accent",n);
-    try{localStorage.setItem("mora-accent",n)}catch(e){}
-    label();
-  };
-  label();
-})();
-</script>
-<script>
-(function(){
-var tabs=["t-h","t-f","t-d","t-g"],secs=["v-h","v-f","v-d","v-g"],cur=0,swiped=false;
+var tabs=["t-m","t-f","t-d","t-g","t-h"],secs=["v-m","v-f","v-d","v-g","v-h"],cur=0,swiped=false;
 function go(i){if(i>=0&&i<tabs.length)document.getElementById(tabs[i]).click()}
 document.querySelector("nav").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
@@ -579,7 +830,7 @@ function finish(dx){
 document.addEventListener("touchstart",function(e){
   if(e.touches.length!==1)return;
   var t=e.touches[0];sx=t.clientX;sy=t.clientY;drag=false;lastDx=0;
-  row=e.target.closest(".tx");tabOk=!e.target.closest("input,select,textarea,details");
+  row=e.target.closest(".tx");tabOk=!e.target.closest("input,select,textarea,details")&&document.getElementById("v-s").hidden;
 },{passive:true});
 document.addEventListener("touchmove",function(e){
   if(!row)return;
@@ -633,6 +884,237 @@ document.getElementById("pin-btn").onclick=function(){
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+<script>
+(function(){
+var LG=(window.MORA_S&&MORA_S.lang)||"ru",CY=/[А-Яа-яЁё]/;
+var DS=`Главная|Home|Ana sayfa
+Деньги|Money|Para
+Долги|Debts|Borçlar
+Копилка|Savings|Birikim
+Привычки|Habits|Alışkanlıklar
+Настройки|Settings|Ayarlar
+Язык|Language|Dil
+Цвет темы|Theme color|Tema rengi
+Яркость|Brightness|Parlaklık
+Звуки включены|Sounds on|Sesler açık
+Звуки выключены|Sounds off|Sesler kapalı
+Данные и защита|Data and security|Veri ve güvenlik
+Синий|Blue|Mavi
+Бирюзовый|Teal|Turkuaz
+Розовый|Pink|Pembe
+Зелёный|Green|Yeşil
+Красный|Red|Kırmızı
+Быстрые заметки|Quick notes|Hızlı notlar
+Напиши мысль или список: каждая строка станет пунктом|Write a thought or a list: each line becomes an item|Bir düşünce veya liste yaz: her satır bir madde olur
+В список дел|To to-do list|Yapılacaklara ekle
+Очистить|Clear|Temizle
+Список дел|To-do list|Yapılacaklar
+Новый пункт|New item|Yeni madde
+Убрать выполненные|Remove completed|Tamamlananları kaldır
+Пока нет пунктов.|No items yet.|Henüz madde yok.
+В заметке пока нет текста|The note is empty|Not boş
+Заметка очищена|Note cleared|Not temizlendi
+Отметить|Mark|İşaretle
+Удалить|Delete|Sil
+Код-замок|Passcode|Şifre kilidi
+Сохранить копию|Save backup|Yedek kaydet
+Загрузить копию|Load backup|Yedek yükle
+нет|none|yok
+часть|some|kısmen
+больше половины|over half|yarıdan fazla
+все|all|hepsi
+Добавить|Add|Ekle
+Доходы|Income|Gelir
+Расходы|Expenses|Giderler
+Остаток|Balance|Kalan
+Расход|Expense|Gider
+Доход|Income|Gelir
+Сохранить|Save|Kaydet
+Сохранить и повторять каждый месяц|Save and repeat monthly|Kaydet ve her ay tekrarla
+Отменить изменение|Cancel edit|Değişikliği iptal et
+Скачать этот месяц в таблицу (CSV)|Download this month as a table (CSV)|Bu ayı tablo olarak indir (CSV)
+Конвертер валют|Currency converter|Döviz çevirici
+Курсы вводишь сам: сколько ₾ стоит 1 единица. Они запоминаются.|Enter rates yourself: how many ₾ 1 unit costs. They are saved.|Kurları kendin gir: 1 birim kaç ₾ eder. Kaydedilir.
+Повторяющиеся платежи|Recurring payments|Tekrarlayan ödemeler
+Я должен|I owe|Borçluyum
+Мне должны|Owed to me|Bana borçlular
+Когда отметишь «вернул» или «вернули», сумма сама попадёт в «Деньги»: расход или доход в категории «Долги».|When you mark a debt as returned, the amount goes to “Money” automatically, as an expense or income in the “Debts” category.|Borcu iade edildi olarak işaretleyince tutar otomatik olarak “Para” bölümüne, “Borçlar” kategorisinde gider veya gelir olarak eklenir.
+Добавить долг|Add debt|Borç ekle
+Срок (необязательно)|Deadline (optional)|Son tarih (isteğe bağlı)
+Создать цель|Create goal|Hedef oluştur
+Отменить|Undo|Geri al
+Предыдущий месяц|Previous month|Önceki ay
+Следующий месяц|Next month|Sonraki ay
+Новая привычка, например: зарядка|New habit, e.g. workout|Yeni alışkanlık, örn. spor
+Сумма, ₾|Amount, ₾|Tutar, ₾
+Категория|Category|Kategori
+Заметка (необязательно)|Note (optional)|Not (isteğe bağlı)
+Поиск по всем записям (категория, заметка)|Search all entries (category, note)|Tüm kayıtlarda ara (kategori, not)
+Сумма|Amount|Tutar
+Кто (имя)|Who (name)|Kim (isim)
+Название цели, например: отпуск|Goal name, e.g. vacation|Hedef adı, örn. tatil
+Нужная сумма, ₾|Target amount, ₾|Hedef tutar, ₾
+Стереть|Erase|Sil
+Копию данных ещё не делали. Нажми «Сохранить копию» в настройках.|No backup has been made yet. Tap “Save backup” in Settings.|Henüz yedek alınmadı. Ayarlar'dan “Yedek kaydet”e bas.
+вс|Su|Pz
+пн|Mo|Pt
+вт|Tu|Sa
+ср|We|Ça
+чт|Th|Pe
+пт|Fr|Cu
+сб|Sa|Ct
+Добавь первую привычку выше.|Add your first habit above.|İlk alışkanlığını yukarı ekle.
+сегодня|today|bugün
+без серии|no streak|seri yok
+изменить цель|change goal|hedefi değiştir
+задать цель|set goal|hedef belirle
+Удалить привычку и всю её историю?|Delete the habit and all its history?|Alışkanlık ve tüm geçmişi silinsin mi?
+Сколько раз в неделю? (1–7, 0 — убрать цель)|How many times a week? (1–7, 0 to remove the goal)|Haftada kaç kez? (1–7, hedefi kaldırmak için 0)
+Еда|Food|Yemek
+Транспорт|Transport|Ulaşım
+Кофе|Coffee|Kahve
+Дом|Home|Ev
+Здоровье|Health|Sağlık
+Связь|Phone & internet|İletişim
+Другое|Other|Diğer
+Зарплата|Salary|Maaş
+Подработка|Side job|Ek iş
+Прочее|Misc|Diğer
+Без категории|No category|Kategorisiz
+почти такие же|almost the same|neredeyse aynı
+Расходы по категориям|Expenses by category|Kategorilere göre giderler
+Нажми на категорию, чтобы задать месячный лимит.|Tap a category to set a monthly limit.|Aylık limit belirlemek için kategoriye dokun.
+Ничего не найдено.|Nothing found.|Hiçbir şey bulunamadı.
+В этом месяце записей нет.|No entries this month.|Bu ay kayıt yok.
+В этом месяце записей нет|No entries this month|Bu ay kayıt yok
+Пока нет. Заполни форму и нажми «Сохранить и повторять каждый месяц».|None yet. Fill in the form and tap “Save and repeat monthly”.|Henüz yok. Formu doldur ve “Kaydet ve her ay tekrarla”ya bas.
+Убрать повторяющийся платёж? Уже добавленные записи останутся.|Remove the recurring payment? Entries already added will stay.|Tekrarlayan ödeme kaldırılsın mı? Eklenmiş kayıtlar kalır.
+Введите сумму больше нуля|Enter an amount greater than zero|Sıfırdan büyük bir tutar gir
+Удалить запись?|Delete this entry?|Bu kayıt silinsin mi?
+Сохранить изменения|Save changes|Değişiklikleri kaydet
+я должен|I owe|borçluyum
+мне должны|owed to me|bana borçlular
+вернул|returned|iade ettim
+вернули|got back|geri aldım
+Открытых долгов нет.|No open debts.|Açık borç yok.
+Закрытые|Closed|Kapalı
+Укажите имя и сумму больше нуля|Enter a name and an amount greater than zero|İsim ve sıfırdan büyük bir tutar gir
+Расход добавлен в «Деньги»|Expense added to “Money”|Gider “Para”ya eklendi
+Доход добавлен в «Деньги»|Income added to “Money”|Gelir “Para”ya eklendi
+Удалить долг?|Delete this debt?|Bu borç silinsin mi?
+Цель достигнута ✓|Goal reached ✓|Hedefe ulaşıldı ✓
+срок прошёл|deadline passed|süre doldu
+Пополнить|Add funds|Ekle
+Снять|Withdraw|Çek
+Цель|Goal|Hedef
+Создай первую цель выше.|Create your first goal above.|İlk hedefini yukarıda oluştur.
+Накоплено|Saved|Biriken
+Осталось собрать|Left to save|Kalan
+Укажите название и сумму больше нуля|Enter a name and an amount greater than zero|Ad ve sıfırdan büyük bir tutar gir
+Сумма цели, ₾|Goal amount, ₾|Hedef tutarı, ₾
+Сколько добавить в копилку, ₾?|How much to add to savings, ₾?|Birikime ne kadar eklensin, ₾?
+Сколько снять из копилки, ₾?|How much to withdraw, ₾?|Ne kadar çekilsin, ₾?
+Дата;Тип;Категория;Сумма;Заметка|Date;Type;Category;Amount;Note|Tarih;Tür;Kategori;Tutar;Not
+Введи курс валюты выше|Enter the exchange rate above|Yukarıya kuru gir
+Заменить текущие данные данными из копии?|Replace current data with the backup?|Mevcut veriler yedekle değiştirilsin mi?
+Не удалось прочитать файл копии|Could not read the backup file|Yedek dosyası okunamadı
+Удалено|Deleted|Silindi
+Долг закрыт, расход добавлен|Debt closed, expense added|Borç kapandı, gider eklendi
+Долг закрыт, доход добавлен|Debt closed, income added|Borç kapandı, gelir eklendi
+Серия ещё не началась|No streak yet|Seri henüz başlamadı
+Добавь первую привычку ниже|Add your first habit below|İlk alışkanlığını aşağı ekle
+Добавь привычку, и здесь появятся отметки.|Add a habit and your marks will show up here.|Bir alışkanlık ekle, işaretler burada görünür.
+Этот день ещё не наступил.|This day hasn't come yet.|Bu gün henüz gelmedi.
+✓ сделано|✓ done|✓ yapıldı
+отметить|mark|işaretle
+Целей пока нет. Нажми, чтобы создать.|No goals yet. Tap to create one.|Henüz hedef yok. Oluşturmak için dokun.
+Серия не начата|No streak|Seri başlamadı
+Привычек пока нет. Нажми, чтобы добавить.|No habits yet. Tap to add one.|Henüz alışkanlık yok. Eklemek için dokun.
+Введи текущий код|Enter the current code|Mevcut kodu gir
+Неверный код|Wrong code|Yanlış kod
+Новый код из 4 цифр. Оставь пустым, чтобы убрать код.|New 4-digit code. Leave empty to remove the code.|Yeni 4 haneli kod. Kodu kaldırmak için boş bırak.
+Придумай код из 4 цифр. Если забудешь его, придётся очищать данные сайта, и записи пропадут без копии. Сначала сделай «Сохранить копию».|Choose a 4-digit code. If you forget it you'll have to clear site data, and entries will be lost without a backup. Save a backup first.|4 haneli bir kod belirle. Unutursan site verilerini silmen gerekir ve yedek yoksa kayıtlar kaybolur. Önce yedek kaydet.
+Код убран|Code removed|Kod kaldırıldı
+Нужно ровно 4 цифры|Exactly 4 digits required|Tam 4 rakam gerekli
+Код установлен. Он спросится при следующем открытии.|Code set. It will be asked next time you open the app.|Kod ayarlandı. Uygulamayı bir sonraki açışta sorulacak.
+Не удалось сохранить код|Could not save the code|Kod kaydedilemedi
+Маленький шаг сегодня лучше большого плана на завтра.|A small step today beats a big plan for tomorrow.|Bugünkü küçük adım, yarının büyük planından iyidir.
+Начни с самого простого, остальное подтянется.|Start with the easiest part, the rest will follow.|En kolayından başla, gerisi gelir.
+Не нужно идеально. Нужно просто сегодня.|It doesn't have to be perfect. It just has to be today.|Mükemmel olması gerekmez. Sadece bugün olması yeter.
+Один отмеченный день уже начало серии.|One marked day is already the start of a streak.|İşaretlenmiş tek bir gün bile serinin başlangıcıdır.
+Привычка строится из самых обычных дней.|A habit is built from the most ordinary days.|Alışkanlık en sıradan günlerden oluşur.
+Сделай сегодня так, чтобы завтра было проще.|Do today what makes tomorrow easier.|Bugün, yarını kolaylaştıracak şeyi yap.
+Пять минут лучше, чем ничего.|Five minutes is better than nothing.|Beş dakika, hiçten iyidir.
+Ты не начинаешь с нуля, у тебя уже есть опыт.|You're not starting from zero, you already have experience.|Sıfırdan başlamıyorsun, zaten deneyimin var.
+Серия растёт тихо, день за днём.|A streak grows quietly, day by day.|Seri sessizce büyür, gün be gün.
+Ты уже доказал себе, что можешь. Продолжай.|You've already proved you can. Keep going.|Yapabileceğini kendine zaten kanıtladın. Devam et.
+Постоянство сильнее настроения.|Consistency beats mood.|Düzenlilik, ruh halinden güçlüdür.
+Каждый день в серии — голос за того, кем ты становишься.|Every day in a streak is a vote for who you are becoming.|Serideki her gün, olmak istediğin kişiye verilmiş bir oydur.
+Не ускоряйся. Просто не останавливайся.|Don't speed up. Just don't stop.|Hızlanma. Sadece durma.
+Ровный шаг уводит дальше рывков.|A steady pace goes further than bursts.|Düzenli adım, ani atılımlardan daha uzağa götürür.
+Спокойно и регулярно. Именно так это и работает.|Calmly and regularly. That's how it works.|Sakin ve düzenli. İşler tam böyle yürür.
+Сегодняшний день тоже засчитан? Значит, ты молодец.|Today counted too? Then well done.|Bugün de sayıldı mı? O zaman aferin.`;
+var D={};DS.split("\n").forEach(function(l){var p=l.split("|");if(p.length===3)D[p[0]]=[p[1],p[2]]});
+var R=[
+[/^(\d+) (?:день|дня|дней) подряд$/,function(m){return m[1]+" days in a row"},function(m){return m[1]+" gün üst üste"}],
+[/^(\d+) (?:день|дня|дней)$/,function(m){return m[1]+" days"},function(m){return m[1]+" gün"}],
+[/^Сегодня: (\d+) из (\d+)$/,function(m){return"Today: "+m[1]+" of "+m[2]},function(m){return"Bugün: "+m[1]+" / "+m[2]}],
+[/^Неделя: (\d+)(?: из (\d+))?( ✓)?$/,function(m){return"Week: "+m[1]+(m[2]?" of "+m[2]:"")+(m[3]||"")},function(m){return"Hafta: "+m[1]+(m[2]?" / "+m[2]:"")+(m[3]||"")}],
+[/^за месяц: (\d+) дн\.$/,function(m){return"this month: "+m[1]+" days"},function(m){return"bu ay: "+m[1]+" gün"}],
+[/^открытых: (\d+)$/,function(m){return"open: "+m[1]},function(m){return"açık: "+m[1]}],
+[/^целей: (\d+)$/,function(m){return"goals: "+m[1]},function(m){return"hedef: "+m[1]}],
+[/^Осталось (.+)$/,function(m){return"Left "+m[1]},function(m){return"Kalan "+m[1]}],
+[/^(\d+) дн\.$/,function(m){return m[1]+" days"},function(m){return m[1]+" gün"}],
+[/^~(.+)\/мес$/,function(m){return"~"+m[1]+"/mo"},function(m){return"~"+m[1]+"/ay"}],
+[/^([\d\s.,]+₾) из ([\d\s.,]+₾)$/,function(m){return m[1]+" of "+m[2]},function(m){return m[1]+" / "+m[2]}],
+[/^из (.+)$/,function(m){return"of "+m[1]},function(m){return m[1]+" içinden"}],
+[/^К прошлому месяцу \((.+)\): расходы (.+)$/,function(m){return"vs last month ("+m[1]+"): expenses "+T(m[2])},function(m){return"Geçen aya göre ("+m[1]+"): giderler "+T(m[2])}],
+[/^Найдено: (\d+)$/,function(m){return"Found: "+m[1]},function(m){return"Bulundu: "+m[1]}],
+[/^расходы (.+)$/,function(m){return"expenses "+m[1]},function(m){return"giderler "+m[1]}],
+[/^доходы (.+)$/,function(m){return"income "+m[1]},function(m){return"gelir "+m[1]}],
+[/^каждое (\d+)-е число$/,function(m){return"monthly on day "+m[1]},function(m){return"her ayın "+m[1]+". günü"}],
+[/^Вернул: (.+)$/,function(m){return"Returned: "+m[1]},function(m){return"İade ettim: "+m[1]}],
+[/^Вернули: (.+)$/,function(m){return"Got back: "+m[1]},function(m){return"Geri aldım: "+m[1]}],
+[/^Добавлено (.+)$/,function(m){return"Added "+m[1]},function(m){return"Eklendi "+m[1]}],
+[/^Снято (.+)$/,function(m){return"Withdrawn "+m[1]},function(m){return"Çekildi "+m[1]}],
+[/^Серия: (\d+) (?:день|дня|дней) подряд\. «(.+)»$/,function(m){return"Streak: "+m[1]+" days in a row. “"+T(m[2])+"”"},function(m){return"Seri: "+m[1]+" gün üst üste. “"+T(m[2])+"”"}],
+[/^«(.+)»$/,function(m){return"“"+T(m[1])+"”"},function(m){return"“"+T(m[1])+"”"}],
+[/^Последняя копия была (\d+) дн\. назад\. Нажми «Сохранить копию» в настройках\.$/,function(m){return"Your last backup was "+m[1]+" days ago. Tap “Save backup” in Settings."},function(m){return"Son yedek "+m[1]+" gün önce alındı. Ayarlar'dan “Yedek kaydet”e bas."}],
+[/^Лимит на «(.+)» в месяц, ₾ \(0 — убрать лимит\)$/,function(m){return"Monthly limit for “"+m[1]+"”, ₾ (0 to remove)"},function(m){return"“"+m[1]+"” için aylık limit, ₾ (kaldırmak için 0)"}],
+[/^Лимит на «(.+)» превышен: (.+)$/,function(m){return"Limit for “"+m[1]+"” exceeded: "+T(m[2])},function(m){return"“"+m[1]+"” limiti aşıldı: "+T(m[2])}],
+[/^Лимит на «(.+)» почти исчерпан: (.+)$/,function(m){return"Limit for “"+m[1]+"” almost used up: "+T(m[2])},function(m){return"“"+m[1]+"” limiti neredeyse doldu: "+T(m[2])}],
+[/^Удалить цель «(.+)»\?$/,function(m){return"Delete goal “"+m[1]+"”?"},function(m){return"“"+m[1]+"” hedefi silinsin mi?"}],
+[/^Пунктов добавлено: (\d+)$/,function(m){return"Items added: "+m[1]},function(m){return"Eklenen madde: "+m[1]}]
+];
+function tx(k){
+  if(LG==="ru")return k;
+  var e=D[k],i=LG==="en"?0:1;
+  if(e)return e[i];
+  for(var j=0;j<R.length;j++){var m=R[j][0].exec(k);if(m){var r=R[j][i+1](m);return LG==="en"?r.replace(/(^|\D)1 days/g,function(_,a){return a+"1 day"}):r}}
+  if(k.indexOf(" · ")>0){var ch=false,q=k.split(" · ").map(function(x){var y=tx(x);if(y!==x)ch=true;return y});if(ch)return q.join(" · ")}
+  return k;
+}
+function T(s){var k=String(s).trim();if(!k||!CY.test(k))return s;var r=tx(k);return r===k?s:s.replace(k,function(){return r})}
+window.moraTr=function(s){return T(s)};
+var _a=window.alert,_c=window.confirm,_p=window.prompt;
+window.alert=function(m){m=String(m);if(/Введите|Укажите|Нужно|Неверный|Не удалось|нет текста/.test(m))moraSnd("err");return _a.call(window,T(m))};
+window.confirm=function(m){return _c.call(window,T(String(m)))};
+window.prompt=function(m,d){return _p.call(window,T(String(m)),d)};
+function walk(n){
+  if(n.nodeType===3){var v=n.nodeValue;if(v&&CY.test(v)){var r=T(v);if(r!==v)n.nodeValue=r}return}
+  if(n.nodeType!==1)return;
+  var tg=n.tagName;if(tg==="SCRIPT"||tg==="STYLE"||tg==="TEXTAREA")return;
+  ["placeholder","aria-label","title"].forEach(function(a){var v=n.getAttribute(a);if(v&&CY.test(v)){var r=T(v);if(r!==v)n.setAttribute(a,r)}});
+  for(var c=n.firstChild;c;c=c.nextSibling)walk(c);
+}
+if(LG!=="ru"&&typeof MutationObserver!=="undefined"&&document.body){
+  walk(document.body);
+  new MutationObserver(function(ms){
+    ms.forEach(function(m){if(m.type==="childList")m.addedNodes.forEach(walk);else walk(m.target)});
+  }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label"]});
+}
+})();
 </script>
 </body>
 </html>
